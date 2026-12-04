@@ -4,10 +4,11 @@
 
   var math = global.OloidMath;
   var vec = math.vec;
+  var prefersReducedMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var state = {
     radiusMm: 28,
     speed: 0.12,
-    running: true,
+    running: !prefersReducedMotion,
     phase: 0,
     distance: 0,
     lastTime: null,
@@ -529,7 +530,7 @@
       byId('demo-status').textContent = 'Demo phase 3/3: exact intrinsic unrolled paper net. Use the export button after the demo if desired.';
       if (!state.demo.netFocused) {
         state.demo.netFocused = true;
-        byId('net-canvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        byId('net-canvas').scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
       }
     }
   }
@@ -602,6 +603,7 @@
       return;
     }
     attachEvents();
+    if (!state.running) { byId('play-pause').textContent = 'Resume roll'; }
     updateStaticAudit();
     runSelfTest(false);
     drawRollScene();

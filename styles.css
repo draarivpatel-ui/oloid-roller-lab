@@ -135,7 +135,7 @@ canvas {
   background: #07101a;
   border: 1px solid rgba(88, 214, 255, 0.14);
 }
-#roll-canvas { cursor: grab; touch-action: none; }
+#roll-canvas { cursor: grab; touch-action: pan-y; }
 #roll-canvas:active { cursor: grabbing; }
 .fact-grid {
   display: grid;
@@ -201,6 +201,10 @@ canvas {
 .honesty-note { border-left: 3px solid var(--amber); padding-left: 0.9rem; }
 footer { padding: 0 4rem 2rem; color: var(--muted); text-align: center; }
 .metric-note { color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:hover { transform: none; }
+}
 @media (max-width: 980px) {
   .hero, .inline-heading { flex-direction: column; }
   .studio-layout { grid-template-columns: 1fr; }

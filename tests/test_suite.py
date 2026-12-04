@@ -269,6 +269,14 @@ class OfflineStudioTests(unittest.TestCase):
         self.assertIn('Start 30-second demo', result.stdout)
         self.assertIn('Export deterministic SVG net', result.stdout)
 
+    def test_mobile_touch_and_reduced_motion_hardening_are_present(self):
+        css = (ROOT / 'styles.css').read_text()
+        app = (ROOT / 'src/app.js').read_text()
+        self.assertIn('touch-action: pan-y', css)
+        self.assertIn('@media (prefers-reduced-motion: reduce)', css)
+        self.assertIn("prefers-reduced-motion: reduce", app)
+        self.assertIn('running: !prefersReducedMotion', app)
+
     def test_svg_export_is_deterministic_in_source(self):
         app = (ROOT / 'src/app.js').read_text()
         mathjs = (ROOT / 'src/oloid-math.js').read_text()
