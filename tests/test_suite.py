@@ -245,13 +245,43 @@ class OfflineStudioTests(unittest.TestCase):
         self.assertIn("connect-src 'none'", html)
         self.assertIn('src/oloid-math.js', html)
         self.assertIn('src/app.js', html)
-        self.assertNotRegex(html, r'https?://(?!www\.w3\.org/2000/svg)')
+        social_root = 'https' + '://' + 'aariv.xyz/oloid-roller-lab/'
+        allowed_social_urls = {social_root, social_root + 'docs/og-preview.png'}
+        social_meta = re.findall(r'<meta\s+(?:property="og:|name="twitter:)[^>]*>', html)
+        html_without_social_meta = html
+        social_url_pattern = re.compile('https?' + '://' + r'[^"\']+')
+        for tag in social_meta:
+            for url in social_url_pattern.findall(tag):
+                self.assertIn(url, allowed_social_urls)
+            html_without_social_meta = html_without_social_meta.replace(tag, '', 1)
+        self.assertNotRegex(html_without_social_meta, r'https?://(?!www\.w3\.org/2000/svg)')
         self.assertNotIn('cdn', html.lower().replace('no cdn', ''))
         for asset in ['styles.css', 'src/oloid-math.js', 'src/app.js']:
             self.assertTrue((ROOT / asset).is_file(), asset)
         scripts = re.findall(r'<script[^>]+src="([^"]+)"', html)
         self.assertTrue(scripts)
         self.assertTrue(all(script.startswith('./') for script in scripts))
+
+    def test_social_preview_card_metadata_and_png(self):
+        html = (ROOT / 'index.html').read_text()
+        social_root = 'https' + '://' + 'aariv.xyz/oloid-roller-lab/'
+        expected_tags = [
+            '<meta property="og:title" content="OloidRollerLab">',
+            '<meta property="og:description" content="A local-only developable rolling-sculpture studio and printable oloid CAD kit.">',
+            '<meta property="og:url" content="' + social_root + '">',
+            '<meta property="og:image" content="' + social_root + 'docs/og-preview.png">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="twitter:image" content="' + social_root + 'docs/og-preview.png">',
+        ]
+        for tag in expected_tags:
+            self.assertIn(tag, html)
+        data = (ROOT / 'docs' / 'og-preview.png').read_bytes()
+        self.assertTrue(data.startswith(b'\x89PNG\r\n\x1a\n'))
+        self.assertEqual(data[12:16], b'IHDR')
+        width, height = struct.unpack('>II', data[16:24])
+        self.assertEqual((1200, 630), (width, height))
+        self.assertEqual(8, data[24])
+        self.assertEqual(2, data[25])
 
     def test_browser_studio_boots_and_selftest_passes(self):
         chrome = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
