@@ -295,7 +295,7 @@ class DocumentationAndReferenceTests(unittest.TestCase):
             self.assertTrue(path.is_file(), name)
             text = path.read_text()
             self.assertIn('CAD-render-only', text)
-            self.assertNotIn('/Users/', text)
+            self.assertNotIn('/' + 'Users/', text)
             self.assertNotRegex(text.lower(), r'\b(i|we) (printed|measured|photographed|tested) (the|this|it|on)\b')
             self.assertNotRegex(text, r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
         worksheet = (ROOT / 'INSTRUCTABLES_WORKSHEET.md').read_text()
@@ -307,7 +307,7 @@ class DocumentationAndReferenceTests(unittest.TestCase):
                          'src/app.js', 'src/oloid-math.js', 'cad/generate_oloid.py',
                          'cad/oloid_math.py', 'cad/oloid_parts.py', 'cad/meshlib.py']:
             text = (ROOT / relative).read_text()
-            self.assertNotIn('/Users/', text, relative)
+            self.assertNotIn('/' + 'Users/', text, relative)
             self.assertNotIn('pip install', text, relative)
 
     def test_openscad_reference_is_parametric_and_self_contained(self):
