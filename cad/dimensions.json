@@ -1,0 +1,226 @@
+{
+  "artifacts": [
+    {
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -42.0,
+          42.0
+        ],
+        "z": [
+          0.0,
+          28.0
+        ]
+      },
+      "bytes": 742584,
+      "components": 1,
+      "filename": "oloid_half_a.stl",
+      "sha256": "31b582ffb666ff712e4430640b0f9661ecae20c8e20cdaffab4d1107a7f23fae",
+      "signed_volume_mm3": 33077.78193369404,
+      "size_mm": [
+        56.0,
+        84.0,
+        28.0
+      ],
+      "surface_area_mm2": 8189.796609297133,
+      "triangles": 14850,
+      "vertices": 7427
+    },
+    {
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -42.0,
+          42.0
+        ],
+        "z": [
+          0.0,
+          28.0
+        ]
+      },
+      "bytes": 742584,
+      "components": 1,
+      "filename": "oloid_half_b.stl",
+      "sha256": "31b582ffb666ff712e4430640b0f9661ecae20c8e20cdaffab4d1107a7f23fae",
+      "signed_volume_mm3": 33077.78193369404,
+      "size_mm": [
+        56.0,
+        84.0,
+        28.0
+      ],
+      "surface_area_mm2": 8189.796609297133,
+      "triangles": 14850,
+      "vertices": 7427
+    },
+    {
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -42.0,
+          42.0
+        ],
+        "z": [
+          -28.0,
+          28.0
+        ]
+      },
+      "bytes": 1228684,
+      "components": 1,
+      "filename": "oloid_full_reference.stl",
+      "sha256": "10b953a4883594a05fe5c8022854fa757b17821d6b4c2dc7a49c6668af62cdf2",
+      "signed_volume_mm3": 66862.57390838099,
+      "size_mm": [
+        56.0,
+        84.0,
+        56.0
+      ],
+      "surface_area_mm2": 9835.218264901765,
+      "triangles": 24572,
+      "vertices": 12288
+    },
+    {
+      "bounds_mm": {
+        "x": [
+          -2.75,
+          2.75
+        ],
+        "y": [
+          -2.75,
+          2.75
+        ],
+        "z": [
+          0.0,
+          8.4
+        ]
+      },
+      "bytes": 166484,
+      "components": 1,
+      "filename": "snap_pin.stl",
+      "sha256": "8e4084699ee03dd54fd8f6e450079e31f4593ba12062756039a51d6221357300",
+      "signed_volume_mm3": 113.64708421602978,
+      "size_mm": [
+        5.5,
+        5.5,
+        8.4
+      ],
+      "surface_area_mm2": 202.62177707907406,
+      "triangles": 3328,
+      "vertices": 1664
+    },
+    {
+      "bounds_mm": {
+        "x": [
+          -2.75,
+          26.75
+        ],
+        "y": [
+          -2.75,
+          2.75
+        ],
+        "z": [
+          0.0,
+          8.4
+        ]
+      },
+      "bytes": 499284,
+      "components": 3,
+      "filename": "snap_pins_x3.stl",
+      "sha256": "22ccb32368be95c8f90992c46a04665e16e4cb4aa3eb3f3d1a6c969d096cf382",
+      "signed_volume_mm3": 340.9412526480952,
+      "size_mm": [
+        29.5,
+        5.5,
+        8.4
+      ],
+      "surface_area_mm2": 607.8653312372528,
+      "triangles": 9984,
+      "vertices": 4992
+    },
+    {
+      "bounds_mm": {
+        "x": [
+          -50.4,
+          50.4
+        ],
+        "y": [
+          -29.400000000000002,
+          29.400000000000002
+        ],
+        "z": [
+          0.0,
+          14.999998600192232
+        ]
+      },
+      "bytes": 323284,
+      "components": 1,
+      "filename": "display_cradle.stl",
+      "sha256": "3a243e647cfd19ffcb576c6a317d081f02531847ee767c4aa5c26ef0c028b5a7",
+      "signed_volume_mm3": 42661.320070841946,
+      "size_mm": [
+        100.8,
+        58.800000000000004,
+        14.999998600192232
+      ],
+      "surface_area_mm2": 15704.383294645711,
+      "triangles": 6464,
+      "vertices": 3234
+    }
+  ],
+  "assembly_note": "Print oloid_half_a/b (they are identical geometry), print three snap pins, and use the cradle only for display. No physical print result is claimed by this metadata.",
+  "cap_area_mm2": 2938.469450975025,
+  "deterministic": true,
+  "exact_geometry": {
+    "gaussian_curvature": "0 (developable ruled surface)",
+    "ruling_formula": "sqrt(3)*r",
+    "ruling_length_mm": 48.49742261192856,
+    "surface_area_formula": "4*pi*r^2",
+    "surface_area_mm2": 9852.03456165759,
+    "volume_coefficient": 3.05241846842437,
+    "volume_mm3": 67006.69021885189
+  },
+  "half_files_byte_identical": true,
+  "parameters": {
+    "pin_segments": 64,
+    "radius_mm": 28.0,
+    "socket_segments": 64,
+    "t_samples": 193,
+    "v_samples": 33
+  },
+  "schema": "OloidRollerLab dimensions/v1",
+  "snap_fit": {
+    "bottom_travel_clearance_mm": 0.5999999999999996,
+    "minimum_radial_clearance_mm": 0.34999999999999964,
+    "nominal_barb_deflection_mm": 0.20000000000000018,
+    "pin_half_length_mm": 4.2,
+    "radial_clearances_mm": {
+      "barb_groove": 0.3500000000000001,
+      "nose_bottom": 0.3999999999999999,
+      "stem_entry": 0.34999999999999964
+    },
+    "socket_depth_mm": 4.8
+  },
+  "socket_centers_mm": [
+    [
+      -8.96,
+      5.04
+    ],
+    [
+      8.96,
+      5.04
+    ],
+    [
+      0.0,
+      -17.36
+    ]
+  ],
+  "units": "mm"
+}

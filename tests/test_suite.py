@@ -1,0 +1,323 @@
+"""Complete deterministic verification suite for OloidRollerLab.
+
+Uses only the Python standard library.  Run from the project root with:
+    python3 -m unittest
+"""
+
+import hashlib
+import json
+import math
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CAD = ROOT / 'cad'
+STL = ROOT / 'stl'
+sys.path.insert(0, str(CAD))
+
+import oloid_math as om
+import oloid_parts as op
+from meshlib import mesh_metrics
+
+RADIUS = op.DEFAULT_RADIUS_MM
+TWO_PI = 2.0 * math.pi
+
+
+def read_binary_stl(path):
+    data = path.read_bytes()
+    if len(data) < 84 or (len(data) - 84) % 50:
+        raise AssertionError(path.name + ': invalid binary STL byte length')
+    declared = struct.unpack('<I', data[80:84])[0]
+    if declared != (len(data) - 84) // 50:
+        raise AssertionError(path.name + ': triangle count does not match byte length')
+    triangles = []
+    offset = 84
+    for _ in range(declared):
+        normal = struct.unpack_from('<3f', data, offset)
+        offset += 12
+        vertices = []
+        for _ in range(3):
+            vertices.append(struct.unpack_from('<3f', data, offset))
+            offset += 12
+        attribute = struct.unpack_from('<H', data, offset)[0]
+        offset += 2
+        triangles.append({'normal': normal, 'vertices': vertices, 'attribute': attribute})
+    return {'data': data, 'count': declared, 'triangles': triangles, 'header': data[:80]}
+
+
+def sub3(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def cross3(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def norm3(a):
+    return math.sqrt(sum(x * x for x in a))
+
+
+def signed_volume(vertices):
+    a, b, c = vertices
+    return (a[0] * (b[1] * c[2] - b[2] * c[1])
+            - a[1] * (b[0] * c[2] - b[2] * c[0])
+            + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+
+
+def stl_volume(mesh):
+    return sum(signed_volume(triangle['vertices']) for triangle in mesh['triangles'])
+
+
+def stl_area(mesh):
+    total = 0.0
+    for triangle in mesh['triangles']:
+        a, b, c = triangle['vertices']
+        total += 0.5 * norm3(cross3(sub3(b, a), sub3(c, a)))
+    return total
+
+
+def stl_bounds(mesh):
+    points = [vertex for triangle in mesh['triangles'] for vertex in triangle['vertices']]
+    return tuple((min(p[i] for p in points), max(p[i] for p in points)) for i in range(3))
+
+
+def edge_incidence(mesh):
+    edges = {}
+    for triangle in mesh['triangles']:
+        vertices = triangle['vertices']
+        for index in range(3):
+            edge = tuple(sorted((vertices[index], vertices[(index + 1) % 3])))
+            edges[edge] = edges.get(edge, 0) + 1
+    return edges
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class ExactGeometryTests(unittest.TestCase):
+    def test_ruling_length_is_constant(self):
+        worst = 0.0
+        for index in range(73):
+            t = -om.T_MAX + (index + 0.17) * 2 * om.T_MAX / 73
+            worst = max(worst, abs(om.ruling_length(t, RADIUS) - math.sqrt(3) * RADIUS))
+        self.assertLess(worst, 2e-11 * RADIUS)
+
+    def test_exact_surface_area_and_volume_scaling(self):
+        self.assertAlmostEqual(om.surface_area_closed_form(2.5), 4 * math.pi * 2.5 ** 2, places=12)
+        coefficient = om.volume_closed_form(1.0)
+        self.assertAlmostEqual(coefficient, om.VOLUME_COEFFICIENT, places=10)
+        self.assertAlmostEqual(om.volume_closed_form(2.0), coefficient * 8.0, places=8)
+
+    def test_zero_gaussian_curvature(self):
+        samples = [(-1.75, 0.23), (-0.9, 0.55), (-0.2, 0.82), (0.45, 0.38), (1.85, 0.7)]
+        for t, v in samples:
+            self.assertLess(abs(om.gaussian_curvature(t, v, 1)), 1e-11)
+            self.assertLess(abs(om.gaussian_curvature(t, v, -1)), 1e-11)
+
+    def test_development_metric_is_exact_to_machine_precision(self):
+        for t in (-1.9, -0.75, 0.0, 0.8, 1.9):
+            audit = om.development_metric_audit(t)
+            self.assertLess(abs(audit['F_residual']), 2e-13)
+            self.assertLess(abs(audit['E_linear_residual']), 2e-13)
+            self.assertLess(abs(audit['E_quadratic_residual']), 2e-12)
+        net = om.development_net(121, 1, 2.0)
+        self.assertEqual(len(net['rows']), 121)
+        for row in net['rows'][::11]:
+            length = math.dist(row['a'], row['b'])
+            self.assertAlmostEqual(length, math.sqrt(3) * 2.0, places=12)
+
+    def test_mesh_area_and_volume_converge_to_exact_values(self):
+        built = op.build_parametric_oloid_surface(RADIUS, op.DEFAULT_T_SAMPLES, op.DEFAULT_V_SAMPLES)
+        metrics = built['metrics']
+        exact_area = 4 * math.pi * RADIUS ** 2
+        exact_volume = om.VOLUME_COEFFICIENT * RADIUS ** 3
+        self.assertLess(abs(metrics['surface_area_mm2'] - exact_area) / exact_area, 0.004)
+        self.assertLess(abs(metrics['signed_volume_mm3'] - exact_volume) / exact_volume, 0.004)
+        self.assertEqual(metrics['components'], 1)
+
+    def test_rolling_wobble_path_is_deterministic_and_bounded(self):
+        wobble = om.rolling_wobble_cycle(1.0, 241)
+        self.assertAlmostEqual(wobble['height_max'], 0.75, delta=2e-3)
+        self.assertAlmostEqual(wobble['height_min'], math.sqrt(0.5), delta=3e-3)
+        self.assertGreater(wobble['height_amplitude'], 0.02)
+        self.assertGreater(wobble['lateral_amplitude'], 0.05)
+        first = wobble['samples'][0]
+        last = wobble['samples'][-1]
+        self.assertAlmostEqual(first['height'], last['height'], places=9)
+        self.assertAlmostEqual(abs(first['lateral']), abs(last['lateral']), places=9)
+
+
+class BinaryStlTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.meshes = {path.name: read_binary_stl(path) for path in sorted(STL.glob('*.stl'))}
+        cls.metadata = json.loads((CAD / 'dimensions.json').read_text())
+
+    def test_required_files_exist(self):
+        expected = {
+            'oloid_half_a.stl', 'oloid_half_b.stl', 'oloid_full_reference.stl',
+            'snap_pin.stl', 'snap_pins_x3.stl', 'display_cradle.stl'
+        }
+        self.assertEqual(set(self.meshes), expected)
+
+    def test_binary_stl_structure_normals_and_watertightness(self):
+        for name, mesh in self.meshes.items():
+            with self.subTest(name=name):
+                self.assertEqual(len(mesh['data']), 84 + mesh['count'] * 50)
+                self.assertTrue(all(triangle['attribute'] == 0 for triangle in mesh['triangles']))
+                edges = edge_incidence(mesh)
+                self.assertTrue(edges, name)
+                self.assertTrue(all(count == 2 for count in edges.values()), name + ' has non-manifold edges')
+                minimum_area = float('inf')
+                for triangle in mesh['triangles']:
+                    a, b, c = triangle['vertices']
+                    geometric = cross3(sub3(b, a), sub3(c, a))
+                    twice_area = norm3(geometric)
+                    self.assertGreater(twice_area, 2e-8, name + ' has a degenerate triangle')
+                    minimum_area = min(minimum_area, twice_area / 2)
+                    alignment = sum(triangle['normal'][axis] * geometric[axis] / twice_area for axis in range(3))
+                    self.assertGreater(alignment, 0.99, name + ' has an inverted STL normal')
+                self.assertGreater(minimum_area, 1e-8)
+
+    def test_positive_volumes_bounds_and_print_datums(self):
+        for name, mesh in self.meshes.items():
+            with self.subTest(name=name):
+                self.assertGreater(stl_volume(mesh), 0.0)
+                bounds = stl_bounds(mesh)
+                sizes = [bounds[axis][1] - bounds[axis][0] for axis in range(3)]
+                self.assertLessEqual(sizes[0], 180.0 + 1e-6)
+                self.assertLessEqual(sizes[1], 180.0 + 1e-6)
+                if name != 'oloid_full_reference.stl':
+                    self.assertAlmostEqual(bounds[2][0], 0.0, places=5, msg=name + ' does not sit on z=0')
+
+    def test_full_reference_area_volume_and_byte_metrics_match_metadata(self):
+        metadata_artifacts = {item['filename']: item for item in self.metadata['artifacts']}
+        for name, mesh in self.meshes.items():
+            with self.subTest(name=name):
+                item = metadata_artifacts[name]
+                self.assertEqual(mesh['count'], item['triangles'])
+                self.assertEqual(len(mesh['data']), item['bytes'])
+                self.assertEqual(sha256(STL / name), item['sha256'])
+        full = self.meshes['oloid_full_reference.stl']
+        exact_area = 4 * math.pi * RADIUS ** 2
+        exact_volume = om.VOLUME_COEFFICIENT * RADIUS ** 3
+        self.assertLess(abs(stl_area(full) - exact_area) / exact_area, 0.004)
+        self.assertLess(abs(stl_volume(full) - exact_volume) / exact_volume, 0.004)
+
+    def test_half_files_are_intentionally_identical(self):
+        a = (STL / 'oloid_half_a.stl').read_bytes()
+        b = (STL / 'oloid_half_b.stl').read_bytes()
+        self.assertEqual(a, b)
+        self.assertTrue(self.metadata['half_files_byte_identical'])
+
+    def test_snap_clearance_bounds(self):
+        fit = self.metadata['snap_fit']
+        clearances = fit['radial_clearances_mm']
+        self.assertGreaterEqual(fit['minimum_radial_clearance_mm'], 0.30)
+        self.assertGreaterEqual(clearances['stem_entry'], 0.35 - 1e-9)
+        self.assertGreaterEqual(clearances['barb_groove'], 0.35 - 1e-9)
+        self.assertGreaterEqual(clearances['nose_bottom'], 0.35 - 1e-9)
+        self.assertGreater(fit['nominal_barb_deflection_mm'], 0.10)
+        self.assertGreaterEqual(fit['bottom_travel_clearance_mm'], 0.50)
+        self.assertAlmostEqual(op.SOCKET_ENTRY_RADIUS_MM - op.PIN_STEM_RADIUS_MM, clearances['stem_entry'], places=9)
+
+    def test_generator_is_deterministic(self):
+        before = {name: sha256(path) for name, path in ((p.name, p) for p in STL.glob('*.stl'))}
+        with tempfile.TemporaryDirectory() as temporary:
+            subprocess.run(
+                [sys.executable, str(CAD / 'generate_oloid.py'), '--output-dir', temporary],
+                cwd=str(ROOT), check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30,
+            )
+            for name, original_hash in before.items():
+                self.assertEqual(sha256(Path(temporary) / name), original_hash, name + ' is not byte deterministic')
+
+
+class OfflineStudioTests(unittest.TestCase):
+    def test_offline_html_assets_and_csp(self):
+        html = (ROOT / 'index.html').read_text()
+        self.assertIn("connect-src 'none'", html)
+        self.assertIn('src/oloid-math.js', html)
+        self.assertIn('src/app.js', html)
+        self.assertNotRegex(html, r'https?://(?!www\.w3\.org/2000/svg)')
+        self.assertNotIn('cdn', html.lower().replace('no cdn', ''))
+        for asset in ['styles.css', 'src/oloid-math.js', 'src/app.js']:
+            self.assertTrue((ROOT / asset).is_file(), asset)
+        scripts = re.findall(r'<script[^>]+src="([^"]+)"', html)
+        self.assertTrue(scripts)
+        self.assertTrue(all(script.startswith('./') for script in scripts))
+
+    def test_browser_studio_boots_and_selftest_passes(self):
+        chrome = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+        if not chrome.is_file():
+            self.skipTest('headless Chrome is not installed on this machine')
+        with tempfile.TemporaryDirectory() as profile:
+            result = subprocess.run(
+                [str(chrome), '--headless', '--disable-gpu', '--no-first-run',
+                 '--user-data-dir=' + profile, '--virtual-time-budget=1800',
+                 '--dump-dom', 'file://' + str(ROOT / 'index.html')],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=20,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
+        self.assertIn('PASS', result.stdout)
+        self.assertIn('Start 30-second demo', result.stdout)
+        self.assertIn('Export deterministic SVG net', result.stdout)
+
+    def test_svg_export_is_deterministic_in_source(self):
+        app = (ROOT / 'src/app.js').read_text()
+        mathjs = (ROOT / 'src/oloid-math.js').read_text()
+        self.assertIn('makeNetSvg', app)
+        self.assertIn('toFixed(4)', app)
+        self.assertIn('oloid_net_r', app)
+        self.assertIn('developmentNet', mathjs)
+        self.assertNotIn('Math.random', app + mathjs)
+        self.assertNotIn('Date.now', app + mathjs)
+
+
+class DocumentationAndReferenceTests(unittest.TestCase):
+    def test_required_documents_exist_and_are_honest(self):
+        for name in ['README.md', 'INSTRUCTABLES_WORKSHEET.md']:
+            path = ROOT / name
+            self.assertTrue(path.is_file(), name)
+            text = path.read_text()
+            self.assertIn('CAD-render-only', text)
+            self.assertNotIn('/Users/', text)
+            self.assertNotRegex(text.lower(), r'\b(i|we) (printed|measured|photographed|tested) (the|this|it|on)\b')
+            self.assertNotRegex(text, r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+        worksheet = (ROOT / 'INSTRUCTABLES_WORKSHEET.md').read_text()
+        self.assertIn('[INSERT REAL PHOTO', worksheet)
+        self.assertIn('Do not claim placeholder', worksheet)
+
+    def test_no_hardcoded_local_paths_or_external_dependencies(self):
+        for relative in ['README.md', 'INSTRUCTABLES_WORKSHEET.md', 'index.html', 'styles.css',
+                         'src/app.js', 'src/oloid-math.js', 'cad/generate_oloid.py',
+                         'cad/oloid_math.py', 'cad/oloid_parts.py', 'cad/meshlib.py']:
+            text = (ROOT / relative).read_text()
+            self.assertNotIn('/Users/', text, relative)
+            self.assertNotIn('pip install', text, relative)
+
+    def test_openscad_reference_is_parametric_and_self_contained(self):
+        text = (CAD / 'oloid_reference.scad').read_text()
+        self.assertIn('r = 28', text)
+        self.assertIn('polyhedron', text)
+        self.assertIn('socketed_half_reference', text)
+        self.assertIn('cradle_reference', text)
+        self.assertNotRegex(text, r'^\s*(use|include)\s*<', )
+
+    def test_dimensions_metadata_is_honest_and_deterministic(self):
+        metadata = json.loads((CAD / 'dimensions.json').read_text())
+        self.assertTrue(metadata['deterministic'])
+        self.assertEqual(metadata['units'], 'mm')
+        self.assertEqual(metadata['parameters']['radius_mm'], RADIUS)
+        self.assertIn('No physical print result is claimed', metadata['assembly_note'])
+        self.assertEqual(metadata['exact_geometry']['surface_area_formula'], '4*pi*r^2')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>OloidRollerLab — Paul Schatz Developable Rolling-Sculpture & Net CAD Kit</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./src/oloid-math.js" defer></script>
+  <script src="./src/app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">offline differential-geometry studio + local CAD kit</p>
+      <h1>OloidRollerLab</h1>
+      <p class="tagline">A Paul Schatz developable rolling sculpture: the convex hull of two perpendicular radius-<em>r</em> circles whose centers are one radius apart.</p>
+    </div>
+    <div class="hero-card">
+      <span class="metric-label">sphere-like surface area</span>
+      <strong>A = 4πr²</strong>
+      <span class="metric-note">zero Gaussian curvature, constant √3r rulings</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel audit-strip" aria-labelledby="audit-title">
+      <div class="section-heading">
+        <p class="eyebrow">exact geometry certificate</p>
+        <h2 id="audit-title">Live mathematical audit</h2>
+      </div>
+      <div class="audit-grid">
+        <div class="audit-item"><span>surface area</span><strong id="area-readout">loading</strong></div>
+        <div class="audit-item"><span>volume</span><strong id="volume-readout">loading</strong></div>
+        <div class="audit-item"><span>ruling length</span><strong id="ruling-readout">loading</strong></div>
+        <div class="audit-item"><span>Gaussian curvature</span><strong id="curvature-readout">K = 0</strong></div>
+        <div class="audit-item wide"><span>self-test</span><strong id="selftest-readout">waiting</strong></div>
+      </div>
+    </section>
+
+    <section class="studio-layout">
+      <aside class="panel controls" aria-labelledby="controls-title">
+        <p class="eyebrow">interactive bench</p>
+        <h2 id="controls-title">Rolling controls</h2>
+
+        <label class="control-label" for="radius-slider">Design radius <output id="radius-value">28.0 mm</output></label>
+        <input id="radius-slider" type="range" min="20" max="40" step="0.5" value="28">
+
+        <label class="control-label" for="speed-slider">Roll speed <output id="speed-value">0.12 cycles/s</output></label>
+        <input id="speed-slider" type="range" min="0.03" max="0.35" step="0.01" value="0.12">
+
+        <label class="check-row"><input id="show-rulings" type="checkbox" checked> show exact constant-length rulings</label>
+        <label class="check-row"><input id="show-wireframe" type="checkbox" checked> show triangulated development mesh</label>
+
+        <div class="button-row">
+          <button type="button" id="play-pause">Pause roll</button>
+          <button type="button" id="reset-view" class="secondary">Reset view</button>
+          <button type="button" id="run-selftest" class="secondary">Run self-test</button>
+        </div>
+
+        <div class="status-card">
+          <span class="metric-label">camera</span>
+          <p>Drag the sculpture canvas to orbit. Scroll to zoom. The tabletop scrolls like a treadmill so the rolling body remains in frame.</p>
+        </div>
+        <div class="status-card compact">
+          <span class="metric-label">center-of-mass wobble</span>
+          <canvas id="wobble-canvas" width="420" height="150" aria-label="center of mass height and lateral wobble plot"></canvas>
+        </div>
+      </aside>
+
+      <section class="panel canvas-panel" aria-labelledby="roll-title">
+        <div class="canvas-heading">
+          <div>
+            <p class="eyebrow">developable rolling sculpture</p>
+            <h2 id="roll-title">Wobbling tangent-plane roll</h2>
+          </div>
+          <p id="contact-readout" class="mechanism-note">loading contact frame</p>
+        </div>
+        <canvas id="roll-canvas" width="980" height="700" aria-label="interactive pseudo-3D canvas animation of a wobbling oloid"></canvas>
+        <div class="fact-grid compact-facts">
+          <div><span>center height</span><strong id="height-readout">loading</strong></div>
+          <div><span>lateral offset</span><strong id="lateral-readout">loading</strong></div>
+          <div><span>rolling model travel</span><strong>2πr per cycle</strong></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel" aria-labelledby="net-title">
+      <div class="section-heading inline-heading">
+        <div>
+          <p class="eyebrow">paper engineering</p>
+          <h2 id="net-title">Developable unrolled net — no stretching required</h2>
+          <p>The flat patches integrate the exact first fundamental form. Every straight ruling remains √3r long. Mirrored +z and −z pieces are shown side by side.</p>
+        </div>
+        <div class="button-row slim">
+          <button type="button" id="export-svg">Export deterministic SVG net</button>
+        </div>
+      </div>
+      <canvas id="net-canvas" width="1100" height="520" aria-label="two dimensional unrolled paper net of the developable oloid surface"></canvas>
+      <p id="export-status" class="small-note">SVG export is local-only and deterministic; nothing is uploaded.</p>
+    </section>
+
+    <section class="panel judge-panel" aria-labelledby="judge-title">
+      <div class="section-heading">
+        <p class="eyebrow">one-click exhibit mode</p>
+        <h2 id="judge-title">30-second judge demo</h2>
+        <p>The demo is deterministic: ten seconds of rolling sculpture, ten seconds highlighting rulings and curvature, then ten seconds of the unrolled net. It can be cancelled or replayed locally.</p>
+      </div>
+      <div class="judge-controls">
+        <button type="button" id="judge-demo" class="judge-button">Start 30-second demo</button>
+        <button type="button" id="cancel-demo" class="secondary" disabled>Cancel</button>
+        <button type="button" id="replay-demo" class="secondary" disabled>Replay</button>
+        <div class="countdown" id="demo-countdown">Ready</div>
+      </div>
+      <div class="progress-shell" aria-hidden="true"><span id="demo-progress"></span></div>
+      <p id="demo-status" class="demo-status">Demo idle.</p>
+    </section>
+
+    <section class="panel math-panel" aria-labelledby="math-title">
+      <div class="section-heading">
+        <p class="eyebrow">made with math</p>
+        <h2 id="math-title">The exact oloid facts used by the CAD kit</h2>
+      </div>
+      <div class="math-grid">
+        <article>
+          <h3>Generating circles</h3>
+          <p>k<sub>A</sub>: x²+(y+r/2)²=r², z=0. k<sub>B</sub>: (y−r/2)²+z²=r², x=0. Their centers are r apart and each circle passes through the other's center.</p>
+        </article>
+        <article>
+          <h3>Constant rulings</h3>
+          <p>For the Dirnböck–Stachel correspondence cos s = cos t/(1+cos t), every generator AB has squared length 3r², so |AB|=√3r exactly.</p>
+        </article>
+        <article>
+          <h3>Developable surface</h3>
+          <p>Along a ruling the tangent plane is constant. The second fundamental form has determinant zero, so Gaussian curvature K=0 and the surface unrolls without stretching.</p>
+        </article>
+        <article>
+          <h3>Area and volume</h3>
+          <p>A=4πr² exactly, the same as a sphere of radius r. V=(2/3)(2E(3/4)+K(3/4))r³≈3.0524184684r³ with elliptic-parameter notation.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel print-panel" aria-labelledby="print-title">
+      <div class="section-heading">
+        <p class="eyebrow">local CAD artifacts</p>
+        <h2 id="print-title">Printable split sculpture and display cradle</h2>
+      </div>
+      <div class="file-grid">
+        <div><strong>stl/oloid_half_a.stl</strong><span>flat-datum z-positive half with three snap sockets</span></div>
+        <div><strong>stl/oloid_half_b.stl</strong><span>intentionally identical second half; turn one copy over</span></div>
+        <div><strong>stl/snap_pins_x3.stl</strong><span>three hollow annular snap/alignment pins</span></div>
+        <div><strong>stl/display_cradle.stl</strong><span>one-piece tabletop display cradle</span></div>
+      </div>
+      <p class="honesty-note">CAD-render-only honesty: this page does not claim that any physical part has been printed or measured. The snap geometry has designed radial clearances of at least 0.35 mm; real fits depend on printer calibration and material.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>OloidRollerLab is local-only. No CDN, font service, analytics, network call, submission, registration, or deployment is part of this artifact.</p>
+  </footer>
+</body>
+</html>
