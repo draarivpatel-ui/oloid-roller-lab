@@ -228,6 +228,67 @@ class BinaryStlTests(unittest.TestCase):
         self.assertGreaterEqual(fit['bottom_travel_clearance_mm'], 0.50)
         self.assertAlmostEqual(op.SOCKET_ENTRY_RADIUS_MM - op.PIN_STEM_RADIUS_MM, clearances['stem_entry'], places=9)
 
+    def test_snap_barb_seats_in_groove_with_positive_pullout_retention(self):
+        # Independent axial-timing regression.  Pin-profile coordinates measure
+        # behind the nose, while socket coordinates measure inward from the cap
+        # plane.  At the 4.2 mm full-insertion depth those coordinates are
+        # inverted: socket z = 4.2 - nose-relative u.  The 1.8-2.4 mm crest
+        # therefore seats at socket z 1.8-2.4 mm, fully inside the 1.5-2.8 mm
+        # groove, rather than remaining in the entry throat.
+        pin_half_length = 4.2
+        crest_from_nose = (1.8, 2.4)
+        groove = (1.5, 2.8)
+        seated = (pin_half_length - crest_from_nose[1], pin_half_length - crest_from_nose[0])
+        overlap = min(seated[1], groove[1]) - max(seated[0], groove[0])
+        free_pullout_travel = seated[0] - groove[0]
+        self.assertAlmostEqual(seated[0], 1.8, places=12)
+        self.assertAlmostEqual(seated[1], 2.4, places=12)
+        self.assertAlmostEqual(overlap, 0.6, places=12)
+        self.assertGreaterEqual(overlap, 0.5)
+        self.assertAlmostEqual(free_pullout_travel, 0.3, places=12)
+        self.assertGreater(free_pullout_travel, 0.0)
+
+        fit = self.metadata['snap_fit']
+        self.assertEqual(fit['barb_crest_distance_from_nose_mm'], [1.8, 2.4])
+        self.assertEqual(fit['socket_groove_interval_mm'], [1.5, 2.8])
+        self.assertAlmostEqual(fit['seated_barb_socket_interval_mm'][0], seated[0], places=9)
+        self.assertAlmostEqual(fit['seated_barb_socket_interval_mm'][1], seated[1], places=9)
+        self.assertAlmostEqual(fit['seated_barb_groove_axial_overlap_mm'], overlap, places=9)
+        self.assertGreaterEqual(fit['seated_minimum_radial_clearance_mm'], 0.30)
+        self.assertGreater(fit['pullout_shift_to_first_contact_mm'], free_pullout_travel)
+        self.assertLess(fit['pullout_shift_to_first_contact_mm'], 0.80)
+        self.assertGreaterEqual(fit['retention_radial_overlap_at_entry_shoulder_mm'], 0.20 - 1e-9)
+
+        pin_mesh = self.meshes['snap_pin.stl']
+        for z, expected_outer_radius in (
+            (1.8, 2.75), (2.4, 2.75), (2.52, 2.20),
+            (5.88, 2.20), (6.0, 2.75), (6.6, 2.75),
+        ):
+            radii = [
+                math.hypot(x, y)
+                for triangle in pin_mesh['triangles']
+                for x, y, vertex_z in triangle['vertices']
+                if abs(vertex_z - z) < 0.002
+            ]
+            self.assertTrue(radii, 'missing pin profile ring at z %.2f' % z)
+            self.assertAlmostEqual(max(radii), expected_outer_radius, places=4)
+
+    def test_snap_pin_mesh_minimum_wall_is_at_least_one_point_five_mm(self):
+        mesh = self.meshes['snap_pin.stl']
+        radii_by_z = {}
+        for triangle in mesh['triangles']:
+            for x, y, z in triangle['vertices']:
+                key = round(z, 4)
+                radii_by_z.setdefault(key, []).append(math.hypot(x, y))
+        walls = []
+        for z, radii in sorted(radii_by_z.items()):
+            self.assertGreaterEqual(len(radii), 20, 'incomplete pin ring at z %.4f' % z)
+            walls.append((z, max(radii) - min(radii)))
+        minimum_wall = min(wall for _z, wall in walls)
+        self.assertGreaterEqual(minimum_wall, 1.5 - 2e-5)
+        self.assertAlmostEqual(self.metadata['snap_fit']['pin_minimum_wall_mm'], 1.6, places=6)
+        self.assertAlmostEqual(self.metadata['snap_fit']['pin_stem_wall_mm'], 1.7, places=6)
+
     def test_generator_is_deterministic(self):
         before = {name: sha256(path) for name, path in ((p.name, p) for p in STL.glob('*.stl'))}
         with tempfile.TemporaryDirectory() as temporary:
@@ -284,9 +345,9 @@ class OfflineStudioTests(unittest.TestCase):
         self.assertEqual(2, data[25])
 
     def test_browser_studio_boots_and_selftest_passes(self):
-        chrome = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+        chrome = Path(os.environ.get('CHROME_PATH', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'))
         if not chrome.is_file():
-            self.skipTest('headless Chrome is not installed on this machine')
+            self.skipTest('headless Chrome is not installed or CHROME_PATH points to a missing file')
         with tempfile.TemporaryDirectory() as profile:
             result = subprocess.run(
                 [str(chrome), '--headless', '--disable-gpu', '--no-first-run',

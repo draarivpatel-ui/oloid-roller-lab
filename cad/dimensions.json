@@ -18,14 +18,14 @@
       "bytes": 742584,
       "components": 1,
       "filename": "oloid_half_a.stl",
-      "sha256": "31b582ffb666ff712e4430640b0f9661ecae20c8e20cdaffab4d1107a7f23fae",
-      "signed_volume_mm3": 33077.78193369404,
+      "sha256": "43a9a9a9f90d1fcdf64e183f7f89268fd62b7f9b8b1d76c9d8cb90b49a45ae81",
+      "signed_volume_mm3": 33091.0957029959,
       "size_mm": [
         56.0,
         84.0,
         28.0
       ],
-      "surface_area_mm2": 8189.796609297133,
+      "surface_area_mm2": 8187.970577046362,
       "triangles": 14850,
       "vertices": 7427
     },
@@ -47,14 +47,14 @@
       "bytes": 742584,
       "components": 1,
       "filename": "oloid_half_b.stl",
-      "sha256": "31b582ffb666ff712e4430640b0f9661ecae20c8e20cdaffab4d1107a7f23fae",
-      "signed_volume_mm3": 33077.78193369404,
+      "sha256": "43a9a9a9f90d1fcdf64e183f7f89268fd62b7f9b8b1d76c9d8cb90b49a45ae81",
+      "signed_volume_mm3": 33091.0957029959,
       "size_mm": [
         56.0,
         84.0,
         28.0
       ],
-      "surface_area_mm2": 8189.796609297133,
+      "surface_area_mm2": 8187.970577046362,
       "triangles": 14850,
       "vertices": 7427
     },
@@ -102,19 +102,19 @@
           8.4
         ]
       },
-      "bytes": 166484,
+      "bytes": 192084,
       "components": 1,
       "filename": "snap_pin.stl",
-      "sha256": "8e4084699ee03dd54fd8f6e450079e31f4593ba12062756039a51d6221357300",
-      "signed_volume_mm3": 113.64708421602978,
+      "sha256": "4edb18c51e02daaa765553b110a4cd690ffa0beb13733294bc84e269c2454b7d",
+      "signed_volume_mm3": 134.26497661541558,
       "size_mm": [
         5.5,
         5.5,
         8.4
       ],
-      "surface_area_mm2": 202.62177707907406,
-      "triangles": 3328,
-      "vertices": 1664
+      "surface_area_mm2": 194.68005931636372,
+      "triangles": 3840,
+      "vertices": 1920
     },
     {
       "bounds_mm": {
@@ -131,19 +131,19 @@
           8.4
         ]
       },
-      "bytes": 499284,
+      "bytes": 576084,
       "components": 3,
       "filename": "snap_pins_x3.stl",
-      "sha256": "22ccb32368be95c8f90992c46a04665e16e4cb4aa3eb3f3d1a6c969d096cf382",
-      "signed_volume_mm3": 340.9412526480952,
+      "sha256": "9b33c5b55622f25ae846bbc2f0ca3488a24ca8f0a69fd9cbd33acc039d6617ac",
+      "signed_volume_mm3": 402.7949298462211,
       "size_mm": [
         29.5,
         5.5,
         8.4
       ],
-      "surface_area_mm2": 607.8653312372528,
-      "triangles": 9984,
-      "vertices": 4992
+      "surface_area_mm2": 584.0401779490669,
+      "triangles": 11520,
+      "vertices": 5760
     },
     {
       "bounds_mm": {
@@ -197,16 +197,38 @@
   },
   "schema": "OloidRollerLab dimensions/v1",
   "snap_fit": {
+    "barb_crest_distance_from_nose_mm": [
+      1.8,
+      2.4
+    ],
+    "barb_pullout_travel_to_groove_shoulder_mm": 0.30000000000000027,
     "bottom_travel_clearance_mm": 0.5999999999999996,
     "minimum_radial_clearance_mm": 0.34999999999999964,
     "nominal_barb_deflection_mm": 0.20000000000000018,
     "pin_half_length_mm": 4.2,
+    "pin_inner_radius_mm": 0.5,
+    "pin_minimum_wall_mm": 1.6,
+    "pin_nose_wall_mm": 1.6,
+    "pin_stem_wall_mm": 1.7000000000000002,
+    "pullout_shift_to_first_contact_mm": 0.5552,
     "radial_clearances_mm": {
       "barb_groove": 0.3500000000000001,
-      "nose_bottom": 0.3999999999999999,
+      "nose_bottom": 0.3500000000000001,
       "stem_entry": 0.34999999999999964
     },
-    "socket_depth_mm": 4.8
+    "retention_radial_overlap_at_entry_shoulder_mm": 0.20000000000000018,
+    "seated_barb_groove_axial_overlap_mm": 0.6000000000000001,
+    "seated_barb_socket_interval_mm": [
+      1.8000000000000003,
+      2.4000000000000004
+    ],
+    "seated_minimum_radial_clearance_depth_mm": 0.0,
+    "seated_minimum_radial_clearance_mm": 0.34999999999999964,
+    "socket_depth_mm": 4.8,
+    "socket_groove_interval_mm": [
+      1.5,
+      2.8
+    ]
   },
   "socket_centers_mm": [
     [

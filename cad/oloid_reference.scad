@@ -8,6 +8,8 @@ nt = 65;            // odd number of ruling samples for inspection
 nv = 13;            // samples along each ruling
 tmax = 120;         // degrees; equivalent to 2*pi/3 radians
 socket_entry_r = 2.55;
+socket_groove_r = 3.10;
+socket_bottom_r = 2.45;
 socket_depth = 4.8;
 
 function sign(sel) = sel == 0 ? 1 : -1;
@@ -44,12 +46,24 @@ module oloid_half_reference() {
   }
 }
 
+module socket_cavity_reference() {
+  // Idealized surface of revolution for the validated blind annular socket:
+  // 1.1 mm entry throat, expansion to the retention groove at z=1.5 mm,
+  // constant groove through z=2.8 mm, then a taper to the bottom guide.
+  rotate_extrude($fn=64)
+    polygon(points=[
+      [0,0], [socket_entry_r,0], [socket_entry_r,1.1],
+      [socket_groove_r,1.5], [socket_groove_r,2.8],
+      [socket_bottom_r,3.5], [socket_bottom_r,socket_depth], [0,socket_depth]
+    ]);
+}
+
 module socketed_half_reference() {
   difference() {
     oloid_half_reference();
     for (xy = [[-0.32*r, 0.18*r], [0.32*r, 0.18*r], [0, -0.62*r]])
       translate([xy[0], xy[1], -0.01])
-        cylinder(h=socket_depth + 0.02, r=socket_entry_r, $fn=64);
+        socket_cavity_reference();
   }
 }
 
@@ -57,9 +71,10 @@ module snap_pin_reference() {
   // Simplified visual reference, not the validated hollow annular snap mesh.
   rotate_extrude($fn=64)
     polygon(points=[
-      [1.75,0], [1.95,0.3], [2.75,1.2], [2.75,1.5], [2.2,1.9],
-      [2.2,6.5], [2.75,6.9], [2.75,7.2], [1.95,8.1], [1.75,8.4],
-      [0.95,8.4], [0.95,0]
+      [2.10,0], [2.10,0.9], [2.20,1.2], [2.75,1.8], [2.75,2.4],
+      [2.20,2.52], [2.20,3.3], [2.20,4.2], [2.20,5.1], [2.20,5.88],
+      [2.75,6.0], [2.75,6.6], [2.20,7.2], [2.10,7.5], [2.10,8.4],
+      [0.50,8.4], [0.50,0]
     ]);
 }
 

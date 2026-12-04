@@ -25,16 +25,19 @@ PIN_SEGMENTS = 64
 # diametral; both required clearances exceed the 0.30 mm design floor.
 PIN_STEM_RADIUS_MM = 2.20
 PIN_BARB_RADIUS_MM = 2.75
-PIN_NOSE_RADIUS_MM = 1.75
-PIN_INNER_RADIUS_MM = 0.95
+PIN_NOSE_RADIUS_MM = 2.10
+PIN_INNER_RADIUS_MM = 0.50
 PIN_HALF_LENGTH_MM = 4.20
+PIN_BARB_CREST_START_MM = 1.80
+PIN_BARB_CREST_END_MM = 2.40
+PIN_BARB_SHOULDER_END_MM = 2.52
 SOCKET_ENTRY_RADIUS_MM = 2.55
 SOCKET_GROOVE_RADIUS_MM = 3.10
-SOCKET_BOTTOM_RADIUS_MM = 2.15
-SOCKET_RIM_DEPTH_MM = 1.50
-SOCKET_GROOVE_START_MM = 1.90
-SOCKET_TAPER_START_MM = 3.80
-SOCKET_TAPER_END_MM = 4.50
+SOCKET_BOTTOM_RADIUS_MM = 2.45
+SOCKET_RIM_DEPTH_MM = 1.10
+SOCKET_GROOVE_START_MM = 1.50
+SOCKET_TAPER_START_MM = 2.80
+SOCKET_TAPER_END_MM = 3.50
 SOCKET_DEPTH_MM = 4.80
 SNAP_RADIAL_CLEARANCES_MM = {
     'stem_entry': SOCKET_ENTRY_RADIUS_MM - PIN_STEM_RADIUS_MM,
@@ -271,7 +274,88 @@ def build_oloid_half(radius_mm=DEFAULT_RADIUS_MM, t_count=DEFAULT_T_SAMPLES, v_c
     }
 
 
+def pin_outer_profile_from_end():
+    """Outer radius profile as a function of distance behind one pin nose."""
+    return (
+        (0.0, PIN_NOSE_RADIUS_MM),
+        (0.90, PIN_NOSE_RADIUS_MM),
+        (1.20, PIN_STEM_RADIUS_MM),
+        (PIN_BARB_CREST_START_MM, PIN_BARB_RADIUS_MM),
+        (PIN_BARB_CREST_END_MM, PIN_BARB_RADIUS_MM),
+        (PIN_BARB_SHOULDER_END_MM, PIN_STEM_RADIUS_MM),
+        (3.30, PIN_STEM_RADIUS_MM),
+        (PIN_HALF_LENGTH_MM, PIN_STEM_RADIUS_MM),
+    )
+
+
+def _interpolated_profile_radius(profile, axial_position):
+    if axial_position <= profile[0][0]:
+        return profile[0][1]
+    for index in range(len(profile) - 1):
+        z0, r0 = profile[index]
+        z1, r1 = profile[index + 1]
+        if axial_position <= z1 + 1.0e-12:
+            if z1 == z0:
+                return r1
+            fraction = (axial_position - z0) / (z1 - z0)
+            return r0 + (r1 - r0) * fraction
+    return profile[-1][1]
+
+
+def socket_radius_at_depth(depth):
+    """Ideal circular socket radius at a depth measured in from the cap plane."""
+    return _interpolated_profile_radius(_socket_profile(), depth)
+
+
+def seated_pin_radius_at_socket_depth(depth):
+    """Ideal pin radius at a socket depth when the cap planes are fully seated.
+
+    Pin-profile coordinates measure inward from the nose.  At full insertion the
+    nose is PIN_HALF_LENGTH_MM deep, so socket depth z corresponds to profile
+    coordinate PIN_HALF_LENGTH_MM - z.  Keeping this inversion explicit is the
+    axial-timing regression guard for the snap joint.
+    """
+    if depth < -1.0e-12 or depth > PIN_HALF_LENGTH_MM + 1.0e-12:
+        raise ValueError('seated pin radius requested outside the inserted half-pin')
+    return _interpolated_profile_radius(pin_outer_profile_from_end(), PIN_HALF_LENGTH_MM - depth)
+
+
+def _radial_clearance_scan(pullout_shift_mm=0.0, samples=801):
+    nose_depth = PIN_HALF_LENGTH_MM - pullout_shift_mm
+    if nose_depth <= 0.0:
+        raise ValueError('pullout shift exceeds the inserted pin length')
+    minimum = float('inf')
+    minimum_depth = 0.0
+    for index in range(samples):
+        depth = nose_depth * index / (samples - 1)
+        # After an outward shift, material now at depth z came from z+shift in
+        # the seated state.  Convert that shifted seated depth back to the
+        # nose-relative pin profile coordinate.
+        source_depth = depth + pullout_shift_mm
+        pin_radius = _interpolated_profile_radius(pin_outer_profile_from_end(), PIN_HALF_LENGTH_MM - source_depth)
+        clearance = socket_radius_at_depth(depth) - pin_radius
+        if clearance < minimum:
+            minimum = clearance
+            minimum_depth = depth
+    return minimum, minimum_depth
+
+
 def socket_fit_audit():
+    barb_socket_interval = (
+        PIN_HALF_LENGTH_MM - PIN_BARB_CREST_END_MM,
+        PIN_HALF_LENGTH_MM - PIN_BARB_CREST_START_MM,
+    )
+    groove_interval = (SOCKET_GROOVE_START_MM, SOCKET_TAPER_START_MM)
+    axial_overlap = min(barb_socket_interval[1], groove_interval[1]) - max(barb_socket_interval[0], groove_interval[0])
+    seated_clearance, seated_clearance_depth = _radial_clearance_scan(0.0)
+    first_contact_shift = None
+    for step in range(1, 1001):
+        shift = 0.80 * step / 1000.0
+        clearance, _depth = _radial_clearance_scan(shift, samples=241)
+        if clearance <= 0.0:
+            first_contact_shift = shift
+            break
+    pin_wall_values = [radius - PIN_INNER_RADIUS_MM for _z, radius in pin_outer_profile_from_end()]
     return {
         'radial_clearances_mm': dict(SNAP_RADIAL_CLEARANCES_MM),
         'minimum_radial_clearance_mm': min(SNAP_RADIAL_CLEARANCES_MM.values()),
@@ -279,6 +363,19 @@ def socket_fit_audit():
         'socket_depth_mm': SOCKET_DEPTH_MM,
         'pin_half_length_mm': PIN_HALF_LENGTH_MM,
         'bottom_travel_clearance_mm': SOCKET_DEPTH_MM - PIN_HALF_LENGTH_MM,
+        'pin_inner_radius_mm': PIN_INNER_RADIUS_MM,
+        'pin_minimum_wall_mm': min(pin_wall_values),
+        'pin_stem_wall_mm': PIN_STEM_RADIUS_MM - PIN_INNER_RADIUS_MM,
+        'pin_nose_wall_mm': PIN_NOSE_RADIUS_MM - PIN_INNER_RADIUS_MM,
+        'barb_crest_distance_from_nose_mm': [PIN_BARB_CREST_START_MM, PIN_BARB_CREST_END_MM],
+        'socket_groove_interval_mm': [SOCKET_GROOVE_START_MM, SOCKET_TAPER_START_MM],
+        'seated_barb_socket_interval_mm': [barb_socket_interval[0], barb_socket_interval[1]],
+        'seated_barb_groove_axial_overlap_mm': axial_overlap,
+        'barb_pullout_travel_to_groove_shoulder_mm': barb_socket_interval[0] - SOCKET_GROOVE_START_MM,
+        'retention_radial_overlap_at_entry_shoulder_mm': SNAP_DEFLECTION_MM,
+        'seated_minimum_radial_clearance_mm': seated_clearance,
+        'seated_minimum_radial_clearance_depth_mm': seated_clearance_depth,
+        'pullout_shift_to_first_contact_mm': first_contact_shift,
     }
 
 
@@ -313,15 +410,7 @@ def build_revolved_profile(profile, segments=PIN_SEGMENTS, offset=(0.0, 0.0, 0.0
 def snap_pin_profile():
     """Closed radial profile for a hollow double-ended annular snap pin."""
     length = 2.0 * PIN_HALF_LENGTH_MM
-    outer_from_end = (
-        (0.0, PIN_NOSE_RADIUS_MM),
-        (0.30, 1.95),
-        (1.20, PIN_BARB_RADIUS_MM),
-        (1.50, PIN_BARB_RADIUS_MM),
-        (1.90, PIN_STEM_RADIUS_MM),
-        (3.30, PIN_STEM_RADIUS_MM),
-        (PIN_HALF_LENGTH_MM, PIN_STEM_RADIUS_MM),
-    )
+    outer_from_end = pin_outer_profile_from_end()
     outer = [(z, radius) for z, radius in outer_from_end]
     for u, radius in reversed(outer_from_end[:-1]):
         outer.append((length - u, radius))

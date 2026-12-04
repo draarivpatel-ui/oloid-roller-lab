@@ -72,6 +72,14 @@ def generate(radius_mm=op.DEFAULT_RADIUS_MM, t_count=op.DEFAULT_T_SAMPLES, v_cou
     fit = op.socket_fit_audit()
     if fit['minimum_radial_clearance_mm'] < 0.30:
         raise AssertionError('snap-fit radial clearance fell below 0.30 mm')
+    if fit['seated_minimum_radial_clearance_mm'] < 0.30:
+        raise AssertionError('seated snap assembly radial clearance fell below 0.30 mm')
+    if fit['seated_barb_groove_axial_overlap_mm'] < 0.50:
+        raise AssertionError('snap barb does not have positive axial engagement inside the socket groove')
+    if fit['pullout_shift_to_first_contact_mm'] is None or fit['pullout_shift_to_first_contact_mm'] <= 0.0:
+        raise AssertionError('snap barb has no positive pullout retention contact')
+    if fit['pin_minimum_wall_mm'] < 1.50:
+        raise AssertionError('hollow snap-pin wall fell below 1.50 mm')
 
     half = op.build_oloid_half(radius_mm, t_count, v_count)
     full = op.build_parametric_oloid_surface(radius_mm, t_count, v_count)
