@@ -178,6 +178,8 @@ canvas {
   gap: 0.8rem;
 }
 .math-grid article {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 1rem;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
@@ -212,7 +214,7 @@ footer { padding: 0 4rem 2rem; color: var(--muted); text-align: center; }
   .audit-grid, .math-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 620px) {
-  .audit-grid, .math-grid, .file-grid, .fact-grid { grid-template-columns: 1fr; }
+  .audit-grid, .math-grid, .file-grid, .fact-grid { grid-template-columns: minmax(0, 1fr); }
   .audit-item.wide { grid-column: auto; }
   .hero { padding-top: 1.5rem; }
   footer { padding: 0 1rem 2rem; }
