@@ -34,11 +34,11 @@ overall size      3r × 2r × 2r
 
 | file | purpose | triangles | bytes | signed mesh volume |
 |---|---|---:|---:|---:|
-| `stl/oloid_half_a.stl` | flat-datum z-positive print half with three snap sockets | 14,850 | 742,584 | 33,091.095703 mm³ |
-| `stl/oloid_half_b.stl` | intentionally byte-identical second half | 14,850 | 742,584 | 33,091.095703 mm³ |
+| `stl/oloid_half_a.stl` | flat-datum z-positive print half with three snap sockets | 14,850 | 742,584 | 33,033.298456 mm³ |
+| `stl/oloid_half_b.stl` | intentionally byte-identical second half | 14,850 | 742,584 | 33,033.298456 mm³ |
 | `stl/oloid_full_reference.stl` | closed mathematical reference surface | 24,572 | 1,228,684 | 66,862.573908 mm³ |
-| `stl/snap_pin.stl` | one hollow annular snap/alignment pin | 3,840 | 192,084 | 134.264977 mm³ |
-| `stl/snap_pins_x3.stl` | three separated pins on one print plate | 11,520 | 576,084 | 402.794930 mm³ |
+| `stl/snap_pin.stl` | one hollow annular snap/alignment pin | 3,840 | 192,084 | 138.212009 mm³ |
+| `stl/snap_pins_x3.stl` | three separated pins on one print plate | 11,520 | 576,084 | 414.636028 mm³ |
 | `stl/display_cradle.stl` | one-piece tabletop display cradle | 6,464 | 323,284 | 42,661.320071 mm³ |
 
 Default radius: `r = 28 mm`, giving an `84 × 56 × 56 mm` reference oloid. Every artifact fits within a `180 × 180 mm` bed footprint.
@@ -46,10 +46,10 @@ Default radius: `r = 28 mm`, giving an `84 × 56 × 56 mm` reference oloid. Ever
 Current deterministic SHA-256 digests:
 
 ```text
-oloid_half_a/b        43a9a9a9f90d1fcdf64e183f7f89268fd62b7f9b8b1d76c9d8cb90b49a45ae81
+oloid_half_a/b        c64eb0a541d6c412f00da3597b0dd82b079c9e8e2c435e81359f13fe52bf736c
 oloid_full_reference  10b953a4883594a05fe5c8022854fa757b17821d6b4c2dc7a49c6668af62cdf2
-snap_pin              4edb18c51e02daaa765553b110a4cd690ffa0beb13733294bc84e269c2454b7d
-snap_pins_x3          9b33c5b55622f25ae846bbc2f0ca3488a24ca8f0a69fd9cbd33acc039d6617ac
+snap_pin              42b29817312f923b8bc5073ef58e1164fe6397a6f8e67f390b2677a50a29a2fd
+snap_pins_x3          794fa626cfeccf180c076a076238651a86fda2d69881137309a8337a520eb768
 display_cradle        3a243e647cfd19ffcb576c6a317d081f02531847ee767c4aa5c26ef0c028b5a7
 ```
 
@@ -77,20 +77,24 @@ socket bottom radius  2.45 mm  → 0.35 mm radial nose clearance
 barb deflection       0.20 mm nominal at the entry rim
 socket groove         z 1.50-2.80 mm from the split plane
 pin barb crest        1.80-2.40 mm behind each nose
+barb shoulder chamfer 2.40-3.00 mm behind each nose (42.5 degree slope)
 seated barb position  z 1.80-2.40 mm in the socket
 axial engagement      0.60 mm fully inside the groove
 free pullout travel   0.30 mm before the retention shoulder is reached
-socket depth          4.80 mm
-pin half-length       4.20 mm, leaving 0.60 mm bottom travel clearance
+first pullout contact 0.4824 mm of ideal outward shift
+socket guide depth    4.80 mm before conical blind relief
+conical relief slope  0.80 radius/mm (38.7 degree slope)
+conical relief tip    7.8625 mm from the split plane
+pin half-length       4.20 mm, leaving 0.60 mm travel clearance before the relief start
 ```
 
-Pin-profile coordinates measure backward from each nose, while socket coordinates measure inward from the split plane. At the 4.20 mm full-insertion depth the transform is `socket z = 4.20 - nose-relative u`; the regression test evaluates that transform explicitly instead of comparing unlike coordinates. The seated pin retains at least 0.30 mm ideal radial clearance everywhere, so the barb is uncompressed in the groove. On pullout it travels 0.30 mm before reaching the groove shoulder and then contacts with the designed 0.20 mm radial retention overlap.
+Pin-profile coordinates measure backward from each nose, while socket coordinates measure inward from the split plane. At the 4.20 mm full-insertion depth the transform is `socket z = 4.20 - nose-relative u`; the regression test evaluates that transform explicitly instead of comparing unlike coordinates. The seated pin retains at least 0.30 mm ideal radial clearance everywhere, so the barb is uncompressed in the groove. On pullout it travels 0.30 mm before reaching the groove shoulder, with ideal first radial contact at 0.4824 mm of outward shift and the designed 0.20 mm radial retention overlap.
 
 Circular socket polygons are circumradius-compensated so their flats are tangent to the ideal circular boundary. This is an FDM clearance design rule, not a measured fit guarantee. Real results depend on material, calibration, orientation, cooling, and printer tolerances.
 
 ## Printing orientation design
 
-The two oloid halves and the cradle have a flat `z=0` print datum. The sockets open on that datum and their interior roofs are small bridge spans. The pins print vertically as separate hollow bodies; a brim is a reasonable optional adhesion aid, but no support structure is part of the design intent. These statements are CAD printability reasoning only, not physical print claims.
+The two oloid halves and the cradle have a flat `z=0` print datum. The sockets open on that datum and terminate in conical blind relief rather than horizontal interior roofs. The pins print vertically as separate hollow bodies with chamfered barb shoulders; a brim is a reasonable optional adhesion aid, but no support structure is part of the design intent. In the committed print orientation every printable STL has zero measured over-45-degree downward area above the first-layer gate in the verification suite. These statements are CAD printability reasoning only, not physical print claims.
 
 The cradle is a continuous heightfield solid with a transverse valley and raised end zones. It is for tabletop display and restraint, not a precision bearing or safety enclosure.
 
@@ -139,7 +143,7 @@ The suite verifies:
 - machine-precision zero Gaussian curvature away from endpoint singularities
 - exact intrinsic development metric residuals
 - deterministic center-of-mass wobble bounds
-- binary STL byte structure, triangle counts, normals, positive volumes, watertight edge pairing, print datums, and bed bounds
+- binary STL byte structure, triangle counts, normals, positive volumes, watertight edge pairing, print datums, bed bounds, and zero over-45-degree downward area in printable orientations
 - byte-identical regeneration
 - designed snap clearances of at least 0.30 mm radially, 0.60 mm seated axial barb/groove engagement, positive pullout retention contact, and at least 1.50 mm hollow-pin wall thickness
 - offline CSP and dependency hygiene

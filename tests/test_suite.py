@@ -97,6 +97,37 @@ def edge_incidence(mesh):
     return edges
 
 
+def clipped_over45_area(vertices, z_gate=0.25):
+    a, b, c = vertices
+    geometric = cross3(sub3(b, a), sub3(c, a))
+    length = norm3(geometric)
+    if length == 0.0:
+        return 0.0
+    normal = tuple(component / length for component in geometric)
+    horizontal = math.hypot(normal[0], normal[1])
+    overhang_angle = math.degrees(math.atan2(-normal[2], horizontal))
+    if overhang_angle <= 45.0 + 1.0e-9:
+        return 0.0
+
+    clipped = []
+    for index, point in enumerate(vertices):
+        following = vertices[(index + 1) % 3]
+        point_inside = point[2] >= z_gate
+        following_inside = following[2] >= z_gate
+        if point_inside:
+            clipped.append(point)
+        if point_inside != following_inside:
+            fraction = (z_gate - point[2]) / (following[2] - point[2])
+            clipped.append(tuple(point[axis] + (following[axis] - point[axis]) * fraction for axis in range(3)))
+    if len(clipped) < 3:
+        return 0.0
+    area = 0.0
+    origin = clipped[0]
+    for index in range(1, len(clipped) - 1):
+        area += 0.5 * norm3(cross3(sub3(clipped[index], origin), sub3(clipped[index + 1], origin)))
+    return area
+
+
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -196,6 +227,8 @@ class BinaryStlTests(unittest.TestCase):
                 self.assertLessEqual(sizes[1], 180.0 + 1e-6)
                 if name != 'oloid_full_reference.stl':
                     self.assertAlmostEqual(bounds[2][0], 0.0, places=5, msg=name + ' does not sit on z=0')
+                    over45_area = sum(clipped_over45_area(triangle['vertices']) for triangle in mesh['triangles'])
+                    self.assertAlmostEqual(0.0, over45_area, places=6)
 
     def test_full_reference_area_volume_and_byte_metrics_match_metadata(self):
         metadata_artifacts = {item['filename']: item for item in self.metadata['artifacts']}
@@ -261,8 +294,8 @@ class BinaryStlTests(unittest.TestCase):
 
         pin_mesh = self.meshes['snap_pin.stl']
         for z, expected_outer_radius in (
-            (1.8, 2.75), (2.4, 2.75), (2.52, 2.20),
-            (5.88, 2.20), (6.0, 2.75), (6.6, 2.75),
+            (1.8, 2.75), (2.4, 2.75), (3.0, 2.20),
+            (5.4, 2.20), (6.0, 2.75), (6.6, 2.75),
         ):
             radii = [
                 math.hypot(x, y)
@@ -308,8 +341,10 @@ class OfflineStudioTests(unittest.TestCase):
         self.assertIn('src/app.js', html)
         social_root = 'https' + '://' + 'aariv.xyz/oloid-roller-lab/'
         allowed_social_urls = {social_root, social_root + 'docs/og-preview.png'}
+        canonical_tag = '<link rel="canonical" href="' + social_root + '" />'
+        self.assertIn(canonical_tag, html)
         social_meta = re.findall(r'<meta\s+(?:property="og:|name="twitter:)[^>]*>', html)
-        html_without_social_meta = html
+        html_without_social_meta = html.replace(canonical_tag, '', 1)
         social_url_pattern = re.compile('https?' + '://' + r'[^"\']+')
         for tag in social_meta:
             for url in social_url_pattern.findall(tag):
@@ -381,6 +416,9 @@ class OfflineStudioTests(unittest.TestCase):
 
 class DocumentationAndReferenceTests(unittest.TestCase):
     def test_required_documents_exist_and_are_honest(self):
+        license_text = (ROOT / 'LICENSE').read_text()
+        self.assertIn('MIT License', license_text)
+        self.assertIn('Copyright (c) 2026 Aariv Patel', license_text)
         for name in ['README.md', 'INSTRUCTABLES_WORKSHEET.md']:
             path = ROOT / name
             self.assertTrue(path.is_file(), name)

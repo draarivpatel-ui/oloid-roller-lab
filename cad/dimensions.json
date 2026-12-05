@@ -18,14 +18,14 @@
       "bytes": 742584,
       "components": 1,
       "filename": "oloid_half_a.stl",
-      "sha256": "43a9a9a9f90d1fcdf64e183f7f89268fd62b7f9b8b1d76c9d8cb90b49a45ae81",
-      "signed_volume_mm3": 33091.0957029959,
+      "sha256": "c64eb0a541d6c412f00da3597b0dd82b079c9e8e2c435e81359f13fe52bf736c",
+      "signed_volume_mm3": 33033.298455510194,
       "size_mm": [
         56.0,
         84.0,
         28.0
       ],
-      "surface_area_mm2": 8187.970577046362,
+      "surface_area_mm2": 8221.985425933352,
       "triangles": 14850,
       "vertices": 7427
     },
@@ -47,14 +47,14 @@
       "bytes": 742584,
       "components": 1,
       "filename": "oloid_half_b.stl",
-      "sha256": "43a9a9a9f90d1fcdf64e183f7f89268fd62b7f9b8b1d76c9d8cb90b49a45ae81",
-      "signed_volume_mm3": 33091.0957029959,
+      "sha256": "c64eb0a541d6c412f00da3597b0dd82b079c9e8e2c435e81359f13fe52bf736c",
+      "signed_volume_mm3": 33033.298455510194,
       "size_mm": [
         56.0,
         84.0,
         28.0
       ],
-      "surface_area_mm2": 8187.970577046362,
+      "surface_area_mm2": 8221.985425933352,
       "triangles": 14850,
       "vertices": 7427
     },
@@ -105,14 +105,14 @@
       "bytes": 192084,
       "components": 1,
       "filename": "snap_pin.stl",
-      "sha256": "4edb18c51e02daaa765553b110a4cd690ffa0beb13733294bc84e269c2454b7d",
-      "signed_volume_mm3": 134.26497661541558,
+      "sha256": "42b29817312f923b8bc5073ef58e1164fe6397a6f8e67f390b2677a50a29a2fd",
+      "signed_volume_mm3": 138.21200923591874,
       "size_mm": [
         5.5,
         5.5,
         8.4
       ],
-      "surface_area_mm2": 194.68005931636372,
+      "surface_area_mm2": 189.22499086438546,
       "triangles": 3840,
       "vertices": 1920
     },
@@ -134,14 +134,14 @@
       "bytes": 576084,
       "components": 3,
       "filename": "snap_pins_x3.stl",
-      "sha256": "9b33c5b55622f25ae846bbc2f0ca3488a24ca8f0a69fd9cbd33acc039d6617ac",
-      "signed_volume_mm3": 402.7949298462211,
+      "sha256": "794fa626cfeccf180c076a076238651a86fda2d69881137309a8337a520eb768",
+      "signed_volume_mm3": 414.6360277077283,
       "size_mm": [
         29.5,
         5.5,
         8.4
       ],
-      "surface_area_mm2": 584.0401779490669,
+      "surface_area_mm2": 567.6749725931231,
       "triangles": 11520,
       "vertices": 5760
     },
@@ -210,7 +210,7 @@
     "pin_minimum_wall_mm": 1.6,
     "pin_nose_wall_mm": 1.6,
     "pin_stem_wall_mm": 1.7000000000000002,
-    "pullout_shift_to_first_contact_mm": 0.5552,
+    "pullout_shift_to_first_contact_mm": 0.48240000000000005,
     "radial_clearances_mm": {
       "barb_groove": 0.3500000000000001,
       "nose_bottom": 0.3500000000000001,
@@ -224,11 +224,13 @@
     ],
     "seated_minimum_radial_clearance_depth_mm": 0.0,
     "seated_minimum_radial_clearance_mm": 0.34999999999999964,
+    "socket_conical_relief_slope": 0.8,
     "socket_depth_mm": 4.8,
     "socket_groove_interval_mm": [
       1.5,
       2.8
-    ]
+    ],
+    "socket_relief_tip_depth_mm": 7.8625
   },
   "socket_centers_mm": [
     [

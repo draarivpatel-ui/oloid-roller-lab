@@ -30,7 +30,7 @@ PIN_INNER_RADIUS_MM = 0.50
 PIN_HALF_LENGTH_MM = 4.20
 PIN_BARB_CREST_START_MM = 1.80
 PIN_BARB_CREST_END_MM = 2.40
-PIN_BARB_SHOULDER_END_MM = 2.52
+PIN_BARB_SHOULDER_END_MM = 3.00
 SOCKET_ENTRY_RADIUS_MM = 2.55
 SOCKET_GROOVE_RADIUS_MM = 3.10
 SOCKET_BOTTOM_RADIUS_MM = 2.45
@@ -39,6 +39,8 @@ SOCKET_GROOVE_START_MM = 1.50
 SOCKET_TAPER_START_MM = 2.80
 SOCKET_TAPER_END_MM = 3.50
 SOCKET_DEPTH_MM = 4.80
+SOCKET_CONICAL_RELIEF_SLOPE = 0.80
+SOCKET_RELIEF_TIP_DEPTH_MM = SOCKET_DEPTH_MM + SOCKET_BOTTOM_RADIUS_MM / SOCKET_CONICAL_RELIEF_SLOPE
 SNAP_RADIAL_CLEARANCES_MM = {
     'stem_entry': SOCKET_ENTRY_RADIUS_MM - PIN_STEM_RADIUS_MM,
     'barb_groove': SOCKET_GROOVE_RADIUS_MM - PIN_BARB_RADIUS_MM,
@@ -208,8 +210,7 @@ def _add_socket_cavity(mesh, hole, opening_indices, segments):
             mesh.add_quad(lower[index], lower[following], upper[following], upper[index])
 
     bottom = rings[-1]
-    bottom_z = profile[-1][0]
-    center_index = mesh.add_vertex((center[0], center[1], bottom_z))
+    center_index = mesh.add_vertex((center[0], center[1], SOCKET_RELIEF_TIP_DEPTH_MM))
     for index in range(segments):
         following = (index + 1) % segments
         mesh.add_face(bottom[index], bottom[following], center_index)
@@ -304,6 +305,8 @@ def _interpolated_profile_radius(profile, axial_position):
 
 def socket_radius_at_depth(depth):
     """Ideal circular socket radius at a depth measured in from the cap plane."""
+    if depth > SOCKET_DEPTH_MM:
+        return max(0.0, SOCKET_BOTTOM_RADIUS_MM - SOCKET_CONICAL_RELIEF_SLOPE * (depth - SOCKET_DEPTH_MM))
     return _interpolated_profile_radius(_socket_profile(), depth)
 
 
@@ -361,6 +364,8 @@ def socket_fit_audit():
         'minimum_radial_clearance_mm': min(SNAP_RADIAL_CLEARANCES_MM.values()),
         'nominal_barb_deflection_mm': SNAP_DEFLECTION_MM,
         'socket_depth_mm': SOCKET_DEPTH_MM,
+        'socket_conical_relief_slope': SOCKET_CONICAL_RELIEF_SLOPE,
+        'socket_relief_tip_depth_mm': SOCKET_RELIEF_TIP_DEPTH_MM,
         'pin_half_length_mm': PIN_HALF_LENGTH_MM,
         'bottom_travel_clearance_mm': SOCKET_DEPTH_MM - PIN_HALF_LENGTH_MM,
         'pin_inner_radius_mm': PIN_INNER_RADIUS_MM,

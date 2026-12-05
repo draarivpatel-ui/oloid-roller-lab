@@ -11,6 +11,7 @@ socket_entry_r = 2.55;
 socket_groove_r = 3.10;
 socket_bottom_r = 2.45;
 socket_depth = 4.8;
+socket_relief_tip_depth = socket_depth + socket_bottom_r / 0.8;
 
 function sign(sel) = sel == 0 ? 1 : -1;
 function idx(sel, i, j) = sel * nt * nv + i * nv + j;
@@ -49,12 +50,12 @@ module oloid_half_reference() {
 module socket_cavity_reference() {
   // Idealized surface of revolution for the validated blind annular socket:
   // 1.1 mm entry throat, expansion to the retention groove at z=1.5 mm,
-  // constant groove through z=2.8 mm, then a taper to the bottom guide.
+  // constant groove through z=2.8 mm, then a taper and conical blind relief.
   rotate_extrude($fn=64)
     polygon(points=[
       [0,0], [socket_entry_r,0], [socket_entry_r,1.1],
       [socket_groove_r,1.5], [socket_groove_r,2.8],
-      [socket_bottom_r,3.5], [socket_bottom_r,socket_depth], [0,socket_depth]
+      [socket_bottom_r,3.5], [socket_bottom_r,socket_depth], [0,socket_relief_tip_depth]
     ]);
 }
 
@@ -72,7 +73,7 @@ module snap_pin_reference() {
   rotate_extrude($fn=64)
     polygon(points=[
       [2.10,0], [2.10,0.9], [2.20,1.2], [2.75,1.8], [2.75,2.4],
-      [2.20,2.52], [2.20,3.3], [2.20,4.2], [2.20,5.1], [2.20,5.88],
+      [2.20,3.0], [2.20,3.3], [2.20,4.2], [2.20,5.1], [2.20,5.4],
       [2.75,6.0], [2.75,6.6], [2.20,7.2], [2.10,7.5], [2.10,8.4],
       [0.50,8.4], [0.50,0]
     ]);
